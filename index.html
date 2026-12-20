@@ -96,7 +96,7 @@
     position: absolute;
     top: max(10px, env(safe-area-inset-top));
     right: max(14px, env(safe-area-inset-right));
-    font-size: min(7.5vw, 6.5vh);
+    font-size: min(8.5vw, 6vh);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #fff;
@@ -106,7 +106,7 @@
 
   @media (orientation: portrait) {
     .header {
-      margin-top: min(7.5vw, 6.5vh);
+      margin-top: min(8.5vw, 6vh);
     }
 
     /* Reserve two lines so wrapping never shifts the metrics */
@@ -135,13 +135,6 @@
     line-height: 1;
   }
 
-  .metric-label {
-    font-size: clamp(0.75rem, 2.5vw, 1rem);
-    color: #9ca3af;
-    letter-spacing: 0.12em;
-    margin-bottom: 0.25em;
-  }
-
   .metric-value-wrap {
     display: flex;
     align-items: baseline;
@@ -150,7 +143,7 @@
   }
 
   .kp-value {
-    font-size: min(13.5vw, 11.5vh);
+    font-size: min(25vw, 12vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -165,14 +158,14 @@
   }
 
   .kp-unit {
-    font-size: min(4vw, 3.4vh);
+    font-size: min(7.5vw, 3.6vh);
     font-weight: 600;
     color: #4ade80;
     opacity: 0.85;
   }
 
   .speed-value {
-    font-size: min(12.5vw, 10.5vh);
+    font-size: min(23vw, 11vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -186,7 +179,7 @@
   }
 
   .speed-unit {
-    font-size: min(3.6vw, 3vh);
+    font-size: min(6.5vw, 3.2vh);
     font-weight: 600;
     color: #d1d5db;
     opacity: 0.85;
@@ -234,21 +227,15 @@
   }
 
   .next-name {
-    font-size: min(6.2vw, 5vh);
+    font-size: min(7.8vw, 4.4vh);
     font-weight: 600;
     color: #e5e7eb;
     line-height: 1.3;
     min-height: 1.3em;
   }
 
-  .next-label {
-    color: #9ca3af;
-    font-size: 0.6em;
-    margin-right: 0.6em;
-  }
-
   .next-dist-big {
-    font-size: min(23vw, 18.5vh);
+    font-size: min(27vw, 16vh);
     font-weight: 800;
     color: #fff;
     line-height: 1.05;
@@ -358,19 +345,19 @@
     }
 
     .kp-value {
-      font-size: min(9vw, 24vh);
+      font-size: min(12vw, 28vh);
     }
 
     .kp-unit {
-      font-size: min(2.8vw, 7vh);
+      font-size: min(3.6vw, 8.5vh);
     }
 
     .speed-value {
-      font-size: min(8.5vw, 22vh);
+      font-size: min(11vw, 26vh);
     }
 
     .speed-unit {
-      font-size: min(2.6vw, 6.5vh);
+      font-size: min(3.2vw, 7.5vh);
     }
 
     .next-info {
@@ -384,11 +371,11 @@
     }
 
     .next-name {
-      font-size: min(5.2vh, 2.6vw);
+      font-size: min(6.5vh, 3.2vw);
     }
 
     .next-dist-big {
-      font-size: min(22vh, 11vw);
+      font-size: min(28vh, 14vw);
     }
 
     .footer {
@@ -396,7 +383,7 @@
     }
 
     .clock {
-      font-size: min(5vw, 13vh);
+      font-size: min(5.5vw, 14vh);
     }
   }
 </style>
@@ -414,26 +401,24 @@
 
   <div id="nextInfo" class="next-info">
     <div class="next-block">
-      <div class="next-name"><span class="next-label">バス停</span><span id="nextBusName">—</span></div>
+      <div class="next-name"><span id="nextBusName">—</span></div>
       <div id="nextBusDist" class="next-dist-big">—</div>
     </div>
     <div class="next-block">
-      <div class="next-name"><span class="next-label">構造物</span><span id="nextStructName">—</span></div>
+      <div class="next-name"><span id="nextStructName">—</span></div>
       <div id="nextStructDist" class="next-dist-big">—</div>
     </div>
   </div>
 
   <main id="mainArea" class="main">
     <section class="metric-block">
-      <div class="metric-label">キロポスト</div>
       <div class="metric-value-wrap">
         <span id="kpValue" class="kp-value">---.-</span>
-        <span id="kpUnit" class="kp-unit">km</span>
+        <span id="kpUnit" class="kp-unit">KP</span>
       </div>
     </section>
 
     <section class="metric-block">
-      <div class="metric-label">速度</div>
       <div class="metric-value-wrap">
         <span id="speedValue" class="speed-value">--</span>
         <span id="speedUnit" class="speed-unit">km/h</span>
