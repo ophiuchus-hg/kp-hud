@@ -185,7 +185,7 @@
 
   .next-name > span {
     display: inline-block;
-    font-size: min(15vw, 8.5vh);
+    font-size: min(16vw, 10vh);
     font-weight: 800;
     color: #fff;
     letter-spacing: 0.02em;
@@ -201,7 +201,7 @@
   }
 
   .next-dist-num {
-    font-size: min(30vw, 17vh);
+    font-size: min(31vw, 20vh);
     font-weight: 800;
     color: #fff;
     font-variant-numeric: tabular-nums;
@@ -226,65 +226,6 @@
     text-shadow: none;
   }
 
-  .progress-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 6px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.35);
-  }
-
-  .progress-track {
-    flex: 1;
-    height: 10px;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.14);
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 5px;
-    background: var(--accent);
-    transition: width 0.4s ease;
-  }
-
-  .progress-segs {
-    flex: 1;
-    display: flex;
-    gap: 5px;
-    align-items: center;
-  }
-
-  .progress-segs .seg {
-    flex: 1;
-    height: 14px;
-    border-radius: 3px;
-    border: 1.5px solid rgba(245, 158, 11, 0.55);
-    background: transparent;
-  }
-
-  .progress-segs .seg.on {
-    background: #f59e0b;
-  }
-
-  .progress-label {
-    font-size: clamp(0.85rem, 3.6vw, 1.05rem);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.82);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    min-width: 7.2em;
-    text-align: right;
-  }
-
-  .card-struct .progress-label {
-    min-width: 9.5em;
-  }
 
   /* Bottom bar: KP / controls / speed */
   .bottombar {
@@ -354,6 +295,7 @@
   }
 
   .recv-time {
+    display: none;
     font-size: clamp(0.75rem, 3vw, 0.95rem);
     color: #9ca3af;
     font-variant-numeric: tabular-nums;
@@ -451,15 +393,15 @@
     }
 
     .next-name > span {
-      font-size: min(15vh, 7.5vw);
+      font-size: min(18vh, 8.5vw);
     }
 
     .next-dist-num {
-      font-size: min(28vh, 13.5vw);
+      font-size: min(34vh, 15vw);
     }
 
     .next-dist-unit {
-      font-size: min(10vh, 5vw);
+      font-size: min(12vh, 5.5vw);
     }
 
     .kp-value {
@@ -487,6 +429,10 @@
     .kp-metric {
       margin-right: 0;
     }
+
+    .recv-time {
+      display: inline;
+    }
   }
 </style>
 </head>
@@ -507,18 +453,10 @@
     <section class="card card-bus">
       <div class="next-name"><span id="nextBusName">—</span></div>
       <div class="next-dist"><span id="nextBusDist" class="next-dist-num">—</span><span id="nextBusUnit" class="next-dist-unit"></span></div>
-      <div class="progress-row">
-        <div class="progress-track"><div id="nextBusBar" class="progress-fill"></div></div>
-        <div id="nextBusBarLabel" class="progress-label"></div>
-      </div>
     </section>
     <section class="card card-struct">
       <div class="next-name"><span id="nextStructName">—</span></div>
       <div class="next-dist"><span id="nextStructDist" class="next-dist-num">—</span><span id="nextStructUnit" class="next-dist-unit"></span></div>
-      <div class="progress-row">
-        <div id="nextStructSegs" class="progress-segs"></div>
-        <div id="nextStructBarLabel" class="progress-label"></div>
-      </div>
     </section>
   </div>
 
@@ -605,20 +543,9 @@ const BUS_STOPS = {
   const nextBusNameEl = document.getElementById('nextBusName');
   const nextBusDistEl = document.getElementById('nextBusDist');
   const nextBusUnitEl = document.getElementById('nextBusUnit');
-  const nextBusBarEl = document.getElementById('nextBusBar');
-  const nextBusBarLabelEl = document.getElementById('nextBusBarLabel');
   const nextStructNameEl = document.getElementById('nextStructName');
   const nextStructDistEl = document.getElementById('nextStructDist');
   const nextStructUnitEl = document.getElementById('nextStructUnit');
-  const nextStructSegsEl = document.getElementById('nextStructSegs');
-  const nextStructBarLabelEl = document.getElementById('nextStructBarLabel');
-  const structSegEls = [];
-  for (let i = 0; i < 10; i++) {
-    const seg = document.createElement('div');
-    seg.className = 'seg';
-    nextStructSegsEl.appendChild(seg);
-    structSegEls.push(seg);
-  }
   const toggleBtn = document.getElementById('toggleBtn');
   const mirrorBtn = document.getElementById('mirrorBtn');
 
@@ -719,53 +646,29 @@ const BUS_STOPS = {
     }
   }
 
-  function setBusProgress(progress, label) {
-    nextBusBarEl.style.width = progress === null ? '0%' : (Math.round(progress * 1000) / 10) + '%';
-    nextBusBarLabelEl.textContent = label;
-  }
-
-  function setStructProgress(progress, label) {
-    const on = progress === null ? 0 : Math.round(progress * 10);
-    structSegEls.forEach((seg, i) => seg.classList.toggle('on', i < on));
-    nextStructBarLabelEl.textContent = label;
-  }
-
   // Next bus stop / structure (tunnel or bridge) in the travel direction.
   // STRUCTURES entries: [startKp, endKp, type (0=tunnel, 1=bridge), name|null]
   // BUS_STOPS entries: [kp, name]
   function updateNextInfo(routeName, kp) {
     const stops = BUS_STOPS[routeName] || [];
     let bestStop = null;
-    let prevStopKp = null;
     for (const [skp, name] of stops) {
       const d = direction > 0 ? skp - kp : direction < 0 ? kp - skp : Math.abs(skp - kp);
-      if (direction !== 0 && d < -0.02) {
-        // passed stop: candidate for the segment start
-        if (prevStopKp === null || Math.abs(skp - kp) < Math.abs(prevStopKp - kp)) prevStopKp = skp;
-        continue;
-      }
-      if (bestStop === null || d < bestStop.d) bestStop = { d: Math.max(d, 0), name, skp };
+      if (direction !== 0 && d < -0.02) continue; // passed by more than 20m
+      if (bestStop === null || d < bestStop.d) bestStop = { d: Math.max(d, 0), name };
     }
     if (bestStop) {
       nextBusNameEl.textContent = bestStop.name;
       setDist(nextBusDistEl, nextBusUnitEl, bestStop.d);
-      let progress = null;
-      if (prevStopKp !== null) {
-        const total = Math.abs(bestStop.skp - prevStopKp);
-        if (total > 0) progress = clamp(1 - bestStop.d / total, 0, 1);
-      }
-      setBusProgress(progress, `あと ${formatDist(bestStop.d)}`);
     } else {
       nextBusNameEl.textContent = '—';
       setDist(nextBusDistEl, nextBusUnitEl, null);
-      setBusProgress(null, '');
     }
     fitName(nextBusNameEl);
 
     const structs = STRUCTURES[routeName] || [];
     let inside = null;
     let ahead = null;
-    let prevStructEnd = null;
     for (const [s, e, type, name] of structs) {
       // Half-open in the travel direction so shared boundaries and slight
       // overlaps resolve to the structure being entered.
@@ -778,39 +681,25 @@ const BUS_STOPS = {
       if (direction === 0) {
         // Exit side unknown until direction is established.
         setDist(nextStructDistEl, nextStructUnitEl, null);
-        setStructProgress(null, '');
       } else {
         const remain = Math.max(direction < 0 ? kp - inside.s : inside.e - kp, 0);
-        const len = inside.e - inside.s;
         setDist(nextStructDistEl, nextStructUnitEl, remain);
-        setStructProgress(len > 0 ? clamp(1 - remain / len, 0, 1) : null, `残り ${formatDist(remain)}`);
       }
     } else {
       for (const [s, e, type, name] of structs) {
         let d;
-        if (direction > 0) {
-          if (s <= kp) { if (prevStructEnd === null || e > prevStructEnd) prevStructEnd = e; continue; }
-          d = s - kp;
-        } else if (direction < 0) {
-          if (e >= kp) { if (prevStructEnd === null || s < prevStructEnd) prevStructEnd = s; continue; }
-          d = kp - e;
-        } else { d = kp < s ? s - kp : kp - e; }
-        if (ahead === null || d < ahead.d) ahead = { d, type, name, s, e };
+        if (direction > 0) { if (s <= kp) continue; d = s - kp; }
+        else if (direction < 0) { if (e >= kp) continue; d = kp - e; }
+        else { d = kp < s ? s - kp : kp - e; }
+        if (ahead === null || d < ahead.d) ahead = { d, type, name };
       }
       if (ahead) {
         const label = ahead.name || (ahead.type === 0 ? 'トンネル' : '橋梁');
         nextStructNameEl.textContent = label;
         setDist(nextStructDistEl, nextStructUnitEl, ahead.d);
-        let progress = null;
-        if (prevStructEnd !== null) {
-          const total = direction > 0 ? ahead.s - prevStructEnd : prevStructEnd - ahead.e;
-          if (total > 0) progress = clamp(1 - ahead.d / total, 0, 1);
-        }
-        setStructProgress(progress, `接近中 (あと ${formatDist(ahead.d)})`);
       } else {
         nextStructNameEl.textContent = '—';
         setDist(nextStructDistEl, nextStructUnitEl, null);
-        setStructProgress(null, '');
       }
     }
     fitName(nextStructNameEl);
@@ -819,10 +708,8 @@ const BUS_STOPS = {
   function clearNextInfo() {
     nextBusNameEl.textContent = '—';
     setDist(nextBusDistEl, nextBusUnitEl, null);
-    setBusProgress(null, '');
     nextStructNameEl.textContent = '—';
     setDist(nextStructDistEl, nextStructUnitEl, null);
-    setStructProgress(null, '');
   }
 
   function updateDirectionDisplay(dir) {
