@@ -92,7 +92,7 @@
     position: absolute;
     top: max(10px, env(safe-area-inset-top));
     right: max(14px, env(safe-area-inset-right));
-    font-size: min(11.5vw, 10vh);
+    font-size: min(9.75vw, 8.5vh);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #fff;
@@ -102,7 +102,7 @@
 
   @media (orientation: portrait) {
     .header {
-      margin-top: min(11.5vw, 10vh);
+      margin-top: min(9.75vw, 8.5vh);
     }
   }
 
@@ -140,7 +140,7 @@
   }
 
   .kp-value {
-    font-size: min(25vw, 22vh);
+    font-size: min(21vw, 18vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -155,14 +155,14 @@
   }
 
   .kp-unit {
-    font-size: min(6.5vw, 6vh);
+    font-size: min(5.5vw, 5vh);
     font-weight: 600;
     color: #4ade80;
     opacity: 0.85;
   }
 
   .speed-value {
-    font-size: min(23vw, 20vh);
+    font-size: min(19.5vw, 17vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -176,7 +176,7 @@
   }
 
   .speed-unit {
-    font-size: min(5.5vw, 5vh);
+    font-size: min(4.7vw, 4.2vh);
     font-weight: 600;
     color: #d1d5db;
     opacity: 0.85;
@@ -214,7 +214,7 @@
     gap: 2px;
     width: 100%;
     min-height: calc(2 * 1.35em + 2px);
-    font-size: clamp(1rem, 4.6vw, 1.5rem);
+    font-size: min(6.2vw, 5vh);
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -223,6 +223,7 @@
 
   .next-label {
     color: #9ca3af;
+    font-size: 0.55em;
     margin-right: 0.6em;
   }
 
@@ -327,26 +328,26 @@
     }
 
     .kp-value {
-      font-size: min(14.5vw, 40vh);
+      font-size: min(12.5vw, 34vh);
     }
 
     .kp-unit {
-      font-size: min(4.2vw, 10vh);
+      font-size: min(3.6vw, 8.5vh);
     }
 
     .speed-value {
-      font-size: min(14vw, 38vh);
+      font-size: min(12vw, 32vh);
     }
 
     .speed-unit {
-      font-size: min(3.8vw, 9vh);
+      font-size: min(3.3vw, 8vh);
     }
 
     .next-info {
       flex-direction: row;
       justify-content: space-evenly;
       min-height: 1.35em;
-      font-size: clamp(0.95rem, 4.8vh, 1.4rem);
+      font-size: min(6.8vh, 3.4vw);
     }
 
     .footer {
@@ -354,7 +355,7 @@
     }
 
     .clock {
-      font-size: min(7vw, 19vh);
+      font-size: min(6vw, 16vh);
     }
   }
 </style>
