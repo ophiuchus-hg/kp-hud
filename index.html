@@ -81,6 +81,10 @@
     color: #fbbf24;
     min-height: 1.4em;
     text-align: center;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .alert-banner.error {
@@ -103,6 +107,12 @@
   @media (orientation: portrait) {
     .header {
       margin-top: min(7.5vw, 6.5vh);
+    }
+
+    /* Reserve two lines so wrapping never shifts the metrics */
+    .status-bar {
+      min-height: calc(2 * 1.4em + 6px);
+      align-content: flex-start;
     }
   }
 
@@ -247,6 +257,14 @@
     letter-spacing: -0.02em;
   }
 
+  .next-info.predicting .next-dist-big {
+    color: #fbbf24;
+  }
+
+  .next-info.unknown-pos .next-dist-big {
+    color: #6b7280;
+  }
+
   /* Footer: Status & Controls */
   .footer {
     display: flex;
@@ -325,6 +343,8 @@
     .header {
       min-height: auto;
       gap: 2px;
+      /* Keep clear of the clock at top-right */
+      padding-inline: 24vw;
     }
 
     .route-line {
@@ -354,9 +374,13 @@
     }
 
     .next-info {
-      flex-direction: row;
-      justify-content: space-evenly;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 2vw;
+    }
+
+    .next-block {
+      min-width: 0;
     }
 
     .next-name {
@@ -388,7 +412,7 @@
   </header>
   <div id="statusClock" class="clock">--:--:--</div>
 
-  <div class="next-info">
+  <div id="nextInfo" class="next-info">
     <div class="next-block">
       <div class="next-name"><span class="next-label">バス停</span><span id="nextBusName">—</span></div>
       <div id="nextBusDist" class="next-dist-big">—</div>
@@ -480,6 +504,7 @@ const BUS_STOPS = {
   // DOM references
   const appEl = document.getElementById('app');
   const mainArea = document.getElementById('mainArea');
+  const nextInfoEl = document.getElementById('nextInfo');
   const routeNameEl = document.getElementById('routeName');
   const routeDirEl = document.getElementById('routeDir');
   const alertBannerEl = document.getElementById('alertBanner');
@@ -539,6 +564,25 @@ const BUS_STOPS = {
     return val < min ? min : (val > max ? max : val);
   }
 
+  // State class ('' / 'offroute' / 'predicting' / 'unknown-pos') drives
+  // colors on both the metrics and the distance display.
+  function setStateClass(cls) {
+    mainArea.className = 'main' + (cls ? ' ' + cls : '');
+    nextInfoEl.className = 'next-info' + (cls ? ' ' + cls : '');
+  }
+
+  function resetPositionState() {
+    lastValidKp = null;
+    lastValidRoute = null;
+    lastFixLat = null;
+    lastFixLon = null;
+    lastFixKp = null;
+    lastFixRoute = null;
+    anchorKp = null;
+    anchorRoute = null;
+    direction = 0;
+  }
+
   function setStatus(label, typeClass) {
     statusStateEl.className = 'status-item' + (typeClass ? ' ' + typeClass : '');
     statusStateEl.innerHTML = `状態: <strong>${label}</strong>`;
@@ -557,7 +601,7 @@ const BUS_STOPS = {
     let bestStop = null;
     for (const [skp, name] of stops) {
       const d = direction > 0 ? skp - kp : direction < 0 ? kp - skp : Math.abs(skp - kp);
-      if (direction !== 0 && d <= 0.02) continue; // just passed
+      if (direction !== 0 && d < -0.02) continue; // passed by more than 20m
       if (bestStop === null || d < bestStop.d) bestStop = { d: Math.max(d, 0), name };
     }
     if (bestStop) {
@@ -572,13 +616,22 @@ const BUS_STOPS = {
     let inside = null;
     let ahead = null;
     for (const [s, e, type, name] of structs) {
-      if (kp >= s && kp <= e) { inside = { s, e, type, name }; break; }
+      // Half-open in the travel direction so shared boundaries and slight
+      // overlaps resolve to the structure being entered.
+      const isInside = direction < 0 ? (kp > s && kp <= e) : (kp >= s && kp < e);
+      if (isInside) { inside = { s, e, type, name }; break; }
     }
     if (inside) {
-      const remain = direction < 0 ? kp - inside.s : inside.e - kp;
       const label = inside.name || (inside.type === 0 ? 'トンネル' : '橋梁');
-      nextStructNameEl.textContent = `${label}内 残り`;
-      nextStructDistEl.textContent = formatDist(Math.max(remain, 0));
+      if (direction === 0) {
+        // Exit side unknown until direction is established.
+        nextStructNameEl.textContent = `${label}内`;
+        nextStructDistEl.textContent = '—';
+      } else {
+        const remain = direction < 0 ? kp - inside.s : inside.e - kp;
+        nextStructNameEl.textContent = `${label}内 残り`;
+        nextStructDistEl.textContent = formatDist(Math.max(remain, 0));
+      }
     } else {
       for (const [s, e, type, name] of structs) {
         let d;
@@ -810,7 +863,7 @@ const BUS_STOPS = {
       lastValidKp = match.kp;
       lastValidRoute = match.routeName;
 
-      mainArea.className = 'main';
+      setStateClass('');
       routeNameEl.textContent = match.routeName;
       updateDirectionDisplay(direction);
       kpValueEl.textContent = formatKp(match.kp);
@@ -823,7 +876,7 @@ const BUS_STOPS = {
       anchorKp = null;
       direction = 0;
 
-      mainArea.className = 'main offroute';
+      setStateClass('offroute');
       routeNameEl.textContent = '';
       updateDirectionDisplay(0);
       kpValueEl.textContent = '路線外';
@@ -855,7 +908,7 @@ const BUS_STOPS = {
     const elapsedSec = Math.floor(elapsedMs / 1000);
 
     if (elapsedMs > UNKNOWN_DELAY_MS) {
-      mainArea.className = 'main unknown-pos';
+      setStateClass('unknown-pos');
       if (lastValidRoute) {
         routeNameEl.textContent = lastValidRoute;
         updateDirectionDisplay(direction);
@@ -863,9 +916,7 @@ const BUS_STOPS = {
         routeNameEl.textContent = '位置不明';
         updateDirectionDisplay(0);
       }
-      if (lastValidKp === null) {
-        kpValueEl.textContent = '---.-';
-      }
+      kpValueEl.textContent = '---.-';
       speedValueEl.textContent = '--';
       clearNextInfo();
       alertBannerEl.className = 'alert-banner error';
@@ -878,11 +929,11 @@ const BUS_STOPS = {
       const predSpeed = getAverageSpeed15s();
       const predKp = lastValidKp + direction * (predSpeed * (elapsedMs / 3600000));
 
-      mainArea.className = 'main predicting';
+      setStateClass('predicting');
       routeNameEl.textContent = lastValidRoute;
       updateDirectionDisplay(direction);
       kpValueEl.textContent = formatKp(predKp);
-      speedValueEl.textContent = String(Math.round(predSpeed));
+      speedValueEl.textContent = direction === 0 ? '--' : String(Math.round(predSpeed));
       updateNextInfo(lastValidRoute, predKp);
 
       alertBannerEl.className = 'alert-banner';
@@ -931,6 +982,7 @@ const BUS_STOPS = {
 
     isWatching = true;
     errorMsg = '';
+    resetPositionState();
     lastPosTime = 0;
     lastFixTime = 0;
     speedSamples = [];
@@ -973,10 +1025,13 @@ const BUS_STOPS = {
     }
 
     releaseWakeLock();
+    resetPositionState();
+    lastPosTime = 0;
+    lastFixTime = 0;
 
     toggleBtn.textContent = '開始';
     toggleBtn.classList.remove('stop-active');
-    mainArea.className = 'main';
+    setStateClass('');
     routeNameEl.textContent = '待機中';
     updateDirectionDisplay(0);
     kpValueEl.textContent = '---.-';
