@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>高速道路 HUD</title>
 <style>
   *, *::before, *::after {
@@ -31,8 +34,8 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     background: #000;
     transition: transform 0.15s ease;
   }
@@ -41,26 +44,30 @@
     transform: scaleX(-1);
   }
 
-  /* Header: Route & Direction */
-  .header {
+  /* Top bar: route / status pill / clock */
+  .topbar {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 12vh;
+    gap: 4px 12px;
+    width: 100%;
   }
 
   .route-line {
     display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.4em;
-    font-size: clamp(1.6rem, 6.5vw, 3.2rem);
+    align-items: center;
+    gap: 0.35em;
+    font-size: clamp(1.35rem, 6vw, 2.1rem);
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     line-height: 1.15;
-    text-align: center;
+    white-space: nowrap;
+  }
+
+  .route-icon {
+    width: 1.15em;
+    height: 1.15em;
+    flex: 0 0 auto;
   }
 
   .route-name {
@@ -75,11 +82,51 @@
     color: #6b7280;
   }
 
+  .status-pill {
+    order: 3;
+    margin: 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.32em 1em;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: clamp(0.82rem, 3.4vw, 1.05rem);
+    font-weight: 600;
+    color: #d1d5db;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    width: 0.62em;
+    height: 0.62em;
+    border-radius: 50%;
+    background: #6b7280;
+    flex: 0 0 auto;
+  }
+
+  .status-pill.state-live .status-dot { background: #22c55e; }
+  .status-pill.state-pred .status-dot { background: #fbbf24; }
+  .status-pill.state-warn .status-dot { background: #f87171; }
+
+  .clock {
+    margin-left: auto;
+    font-size: min(8vw, 5.5vh);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
   .alert-banner {
-    font-size: clamp(0.9rem, 3.5vw, 1.3rem);
+    font-size: clamp(0.9rem, 3.5vw, 1.2rem);
     font-weight: 700;
     color: #fbbf24;
-    min-height: 1.4em;
+    min-height: 1.35em;
+    line-height: 1.35;
     text-align: center;
     max-width: 100%;
     white-space: nowrap;
@@ -91,209 +138,263 @@
     color: #f87171;
   }
 
-  /* Clock: top-right, half the height of the speed digits */
-  .clock {
-    position: absolute;
-    top: max(10px, env(safe-area-inset-top));
-    right: max(14px, env(safe-area-inset-right));
-    font-size: min(8.5vw, 6vh);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: #fff;
-    line-height: 1;
-    z-index: 5;
+  /* Cards: next bus stop / next structure */
+  .cards {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    min-height: 0;
   }
 
-  @media (orientation: portrait) {
-    .header {
-      margin-top: min(8.5vw, 6vh);
-    }
-
-    /* Reserve two lines so wrapping never shifts the metrics */
-    .status-bar {
-      min-height: calc(2 * 1.4em + 6px);
-      align-content: flex-start;
-    }
-  }
-
-  /* Main Display */
-  .main {
+  .card {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 3vh;
+    justify-content: space-evenly;
+    gap: 2px;
+    padding: 10px 18px 14px;
+    border-radius: 18px;
+    border: 1.5px solid;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .card-bus {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: linear-gradient(165deg, rgba(14, 116, 144, 0.28), rgba(2, 12, 20, 0.9) 65%);
+    --accent: #38bdf8;
+  }
+
+  .card-struct {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: linear-gradient(165deg, rgba(146, 64, 14, 0.30), rgba(16, 10, 2, 0.9) 65%);
+    --accent: #f59e0b;
+  }
+
+  .next-name {
     width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    line-height: 1.15;
+    min-height: 1.15em;
   }
 
-  .metric-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
+  .next-name > span {
+    display: inline-block;
+    font-size: min(15vw, 8.5vh);
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.02em;
   }
 
-  .metric-value-wrap {
+  .next-dist {
     display: flex;
     align-items: baseline;
     justify-content: center;
-    gap: 0.12em;
+    line-height: 1.02;
+    min-height: 1.02em;
+    white-space: nowrap;
+  }
+
+  .next-dist-num {
+    font-size: min(30vw, 17vh);
+    font-weight: 800;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+  }
+
+  .next-dist-unit {
+    font-size: min(11vw, 6.5vh);
+    font-weight: 700;
+    color: var(--accent);
+    margin-left: 0.12em;
+  }
+
+  .cards.predicting .next-dist-num {
+    color: #fbbf24;
+  }
+
+  .cards.unknown-pos .next-dist-num,
+  .cards.offroute .next-dist-num {
+    color: #6b7280;
+    text-shadow: none;
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 5px;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  .progress-segs {
+    flex: 1;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .progress-segs .seg {
+    flex: 1;
+    height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    background: transparent;
+  }
+
+  .progress-segs .seg.on {
+    background: #f59e0b;
+  }
+
+  .progress-label {
+    font-size: clamp(0.85rem, 3.6vw, 1.05rem);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.82);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    min-width: 7.2em;
+    text-align: right;
+  }
+
+  .card-struct .progress-label {
+    min-width: 9.5em;
+  }
+
+  /* Bottom bar: KP / controls / speed */
+  .bottombar {
+    width: 100%;
+  }
+
+  .metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    width: 100%;
+  }
+
+  .metric {
+    display: flex;
+    align-items: baseline;
+    gap: 0.18em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .kp-metric {
+    margin-right: auto;
   }
 
   .kp-value {
-    font-size: min(25vw, 12vh);
+    font-size: min(13vw, 8vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     color: #4ade80;
-    line-height: 0.95;
     width: 4.6ch;
     min-width: 4.6ch;
-    margin-left: -1.15ch;
     flex: 0 0 auto;
     text-align: right;
     white-space: nowrap;
   }
 
   .kp-unit {
-    font-size: min(7.5vw, 3.6vh);
-    font-weight: 600;
+    font-size: min(4.5vw, 3vh);
+    font-weight: 700;
     color: #4ade80;
-    opacity: 0.85;
+    background: rgba(74, 222, 128, 0.18);
+    border-radius: 8px;
+    padding: 0.18em 0.45em;
+    align-self: center;
   }
 
   .speed-value {
-    font-size: min(23vw, 11vh);
+    font-size: min(12vw, 7.5vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     color: #fff;
-    line-height: 0.95;
     width: 3.2ch;
     min-width: 3.2ch;
-    margin-left: -1.2ch;
     flex: 0 0 auto;
     text-align: right;
+    white-space: nowrap;
   }
 
   .speed-unit {
-    font-size: min(6.5vw, 3.2vh);
+    font-size: min(4.5vw, 3vh);
     font-weight: 600;
     color: #d1d5db;
-    opacity: 0.85;
   }
 
-  /* Prediction & Off-route & Unknown States */
-  .predicting .kp-value,
-  .predicting .kp-unit,
-  .predicting .speed-value,
-  .predicting .speed-unit {
+  .recv-time {
+    font-size: clamp(0.75rem, 3vw, 0.95rem);
+    color: #9ca3af;
+    font-variant-numeric: tabular-nums;
+    border-left: 1px solid rgba(255, 255, 255, 0.25);
+    padding-left: 10px;
+    margin-left: 6px;
+    align-self: center;
+  }
+
+  .metrics.predicting .kp-value,
+  .metrics.predicting .kp-unit,
+  .metrics.predicting .speed-value,
+  .metrics.predicting .speed-unit {
     color: #fbbf24;
   }
 
-  .offroute .kp-value {
+  .metrics.predicting .kp-unit {
+    background: rgba(251, 191, 36, 0.18);
+  }
+
+  .metrics.offroute .kp-value {
     color: #f87171;
     transform: scale(0.9);
     transform-origin: right center;
   }
 
-  .offroute .kp-unit {
+  .metrics.offroute .kp-unit {
     visibility: hidden;
   }
 
-  .unknown-pos .kp-value,
-  .unknown-pos .speed-value {
+  .metrics.unknown-pos .kp-value,
+  .metrics.unknown-pos .speed-value {
     color: #6b7280;
-  }
-
-  /* Next bus stop / structure: the distances are the main display */
-  .next-info {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1.6vh;
-    width: 100%;
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  .next-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .next-name {
-    font-size: min(7.8vw, 4.4vh);
-    font-weight: 600;
-    color: #e5e7eb;
-    line-height: 1.3;
-    min-height: 1.3em;
-  }
-
-  .next-dist-big {
-    font-size: min(27vw, 16vh);
-    font-weight: 800;
-    color: #fff;
-    line-height: 1.05;
-    min-height: 1.05em;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-
-  .next-info.predicting .next-dist-big {
-    color: #fbbf24;
-  }
-
-  .next-info.unknown-pos .next-dist-big {
-    color: #6b7280;
-  }
-
-  /* Footer: Status & Controls */
-  .footer {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .status-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 14px;
-    font-size: clamp(0.7rem, 2.6vw, 0.9rem);
-    color: #9ca3af;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-  }
-
-  .status-item strong {
-    color: #e5e7eb;
-    font-weight: 600;
-  }
-
-  .status-item.state-live strong {
-    color: #4ade80;
-  }
-
-  .status-item.state-pred strong {
-    color: #fbbf24;
-  }
-
-  .status-item.state-warn strong {
-    color: #f87171;
   }
 
   .controls {
+    order: 3;
+    flex-basis: 100%;
     display: flex;
     justify-content: center;
     gap: 12px;
-    width: 100%;
   }
 
   .btn {
@@ -301,7 +402,7 @@
     color: rgba(255, 255, 255, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 999px;
-    padding: 8px 20px;
+    padding: 7px 20px;
     font-size: clamp(0.8rem, 3vw, 0.95rem);
     font-weight: 600;
     cursor: pointer;
@@ -325,116 +426,117 @@
     color: #fca5a5;
   }
 
-  /* Landscape layout */
+  /* Landscape: cards side by side, single-row bars */
   @media (orientation: landscape) {
-    .header {
-      min-height: auto;
-      gap: 2px;
-      /* Keep clear of the clock at top-right */
-      padding-inline: 24vw;
+    .topbar {
+      flex-wrap: nowrap;
+    }
+
+    .status-pill {
+      order: 0;
+      margin: 0 auto;
     }
 
     .route-line {
-      font-size: clamp(1.3rem, 4.5vh, 2.4rem);
-    }
-
-    .main {
-      flex-direction: row;
-      justify-content: space-evenly;
-      gap: 4vw;
-    }
-
-    .kp-value {
-      font-size: min(12vw, 28vh);
-    }
-
-    .kp-unit {
-      font-size: min(3.6vw, 8.5vh);
-    }
-
-    .speed-value {
-      font-size: min(11vw, 26vh);
-    }
-
-    .speed-unit {
-      font-size: min(3.2vw, 7.5vh);
-    }
-
-    .next-info {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2vw;
-    }
-
-    .next-block {
-      min-width: 0;
-    }
-
-    .next-name {
-      font-size: min(6.5vh, 3.2vw);
-    }
-
-    .next-dist-big {
-      font-size: min(28vh, 14vw);
-    }
-
-    .footer {
-      gap: 6px;
+      font-size: clamp(1.3rem, 5vh, 2.2rem);
     }
 
     .clock {
-      font-size: min(5.5vw, 14vh);
+      font-size: min(6vw, 9vh);
+      margin-left: 0;
+    }
+
+    .cards {
+      flex-direction: row;
+    }
+
+    .next-name > span {
+      font-size: min(15vh, 7.5vw);
+    }
+
+    .next-dist-num {
+      font-size: min(28vh, 13.5vw);
+    }
+
+    .next-dist-unit {
+      font-size: min(10vh, 5vw);
+    }
+
+    .kp-value {
+      font-size: min(7vw, 11vh);
+    }
+
+    .kp-unit {
+      font-size: min(2.6vw, 4.2vh);
+    }
+
+    .speed-value {
+      font-size: min(6.5vw, 10.5vh);
+    }
+
+    .speed-unit {
+      font-size: min(2.6vw, 4.2vh);
+    }
+
+    .controls {
+      order: 0;
+      flex-basis: auto;
+      margin: 0 auto;
+    }
+
+    .kp-metric {
+      margin-right: 0;
     }
   }
 </style>
 </head>
 <body>
 <div id="app">
-  <header class="header">
+  <header class="topbar">
     <div class="route-line">
+      <svg class="route-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="9" fill="#0a7a42" stroke="#fff" stroke-width="2.5"/><path d="M16 41 L21.5 13 M32 41 L26.5 13" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M12 21 H36" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
       <span id="routeName" class="route-name">待機中</span>
       <span id="routeDir" class="route-dir unknown">—</span>
     </div>
-    <div id="alertBanner" class="alert-banner"></div>
+    <div id="statusPill" class="status-pill"><span class="status-dot"></span><span id="statusState">停止中</span><span id="statusAcc"></span></div>
+    <div id="statusClock" class="clock">--:--:--</div>
   </header>
-  <div id="statusClock" class="clock">--:--:--</div>
+  <div id="alertBanner" class="alert-banner"></div>
 
-  <div id="nextInfo" class="next-info">
-    <div class="next-block">
+  <div id="nextInfo" class="cards">
+    <section class="card card-bus">
       <div class="next-name"><span id="nextBusName">—</span></div>
-      <div id="nextBusDist" class="next-dist-big">—</div>
-    </div>
-    <div class="next-block">
+      <div class="next-dist"><span id="nextBusDist" class="next-dist-num">—</span><span id="nextBusUnit" class="next-dist-unit"></span></div>
+      <div class="progress-row">
+        <div class="progress-track"><div id="nextBusBar" class="progress-fill"></div></div>
+        <div id="nextBusBarLabel" class="progress-label"></div>
+      </div>
+    </section>
+    <section class="card card-struct">
       <div class="next-name"><span id="nextStructName">—</span></div>
-      <div id="nextStructDist" class="next-dist-big">—</div>
-    </div>
+      <div class="next-dist"><span id="nextStructDist" class="next-dist-num">—</span><span id="nextStructUnit" class="next-dist-unit"></span></div>
+      <div class="progress-row">
+        <div id="nextStructSegs" class="progress-segs"></div>
+        <div id="nextStructBarLabel" class="progress-label"></div>
+      </div>
+    </section>
   </div>
 
-  <main id="mainArea" class="main">
-    <section class="metric-block">
-      <div class="metric-value-wrap">
+  <footer class="bottombar">
+    <div id="mainArea" class="metrics">
+      <div class="metric kp-metric">
         <span id="kpValue" class="kp-value">---.-</span>
         <span id="kpUnit" class="kp-unit">KP</span>
       </div>
-    </section>
-
-    <section class="metric-block">
-      <div class="metric-value-wrap">
+      <div class="controls">
+        <button id="toggleBtn" class="btn" type="button">開始</button>
+        <button id="mirrorBtn" class="btn" type="button">ミラー</button>
+      </div>
+      <div class="metric speed-metric">
         <span id="speedValue" class="speed-value">--</span>
         <span id="speedUnit" class="speed-unit">km/h</span>
+        <span id="statusTime" class="recv-time">受信: --:--:--</span>
       </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="status-bar">
-      <span id="statusState" class="status-item">状態: <strong>停止中</strong></span>
-      <span id="statusAcc" class="status-item">精度: <strong>--</strong></span>
-      <span id="statusTime" class="status-item">受信: <strong>--:--:--</strong></span>
-    </div>
-    <div class="controls">
-      <button id="toggleBtn" class="btn" type="button">開始</button>
-      <button id="mirrorBtn" class="btn" type="button">ミラー</button>
     </div>
   </footer>
 </div>
@@ -499,10 +601,24 @@ const BUS_STOPS = {
   const statusAccEl = document.getElementById('statusAcc');
   const statusTimeEl = document.getElementById('statusTime');
   const statusClockEl = document.getElementById('statusClock');
+  const statusPillEl = document.getElementById('statusPill');
   const nextBusNameEl = document.getElementById('nextBusName');
   const nextBusDistEl = document.getElementById('nextBusDist');
+  const nextBusUnitEl = document.getElementById('nextBusUnit');
+  const nextBusBarEl = document.getElementById('nextBusBar');
+  const nextBusBarLabelEl = document.getElementById('nextBusBarLabel');
   const nextStructNameEl = document.getElementById('nextStructName');
   const nextStructDistEl = document.getElementById('nextStructDist');
+  const nextStructUnitEl = document.getElementById('nextStructUnit');
+  const nextStructSegsEl = document.getElementById('nextStructSegs');
+  const nextStructBarLabelEl = document.getElementById('nextStructBarLabel');
+  const structSegEls = [];
+  for (let i = 0; i < 10; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    nextStructSegsEl.appendChild(seg);
+    structSegEls.push(seg);
+  }
   const toggleBtn = document.getElementById('toggleBtn');
   const mirrorBtn = document.getElementById('mirrorBtn');
 
@@ -552,8 +668,8 @@ const BUS_STOPS = {
   // State class ('' / 'offroute' / 'predicting' / 'unknown-pos') drives
   // colors on both the metrics and the distance display.
   function setStateClass(cls) {
-    mainArea.className = 'main' + (cls ? ' ' + cls : '');
-    nextInfoEl.className = 'next-info' + (cls ? ' ' + cls : '');
+    mainArea.className = 'metrics' + (cls ? ' ' + cls : '');
+    nextInfoEl.className = 'cards' + (cls ? ' ' + cls : '');
   }
 
   function resetPositionState() {
@@ -569,13 +685,49 @@ const BUS_STOPS = {
   }
 
   function setStatus(label, typeClass) {
-    statusStateEl.className = 'status-item' + (typeClass ? ' ' + typeClass : '');
-    statusStateEl.innerHTML = `状態: <strong>${label}</strong>`;
+    statusStateEl.textContent = label;
+    statusPillEl.className = 'status-pill' + (typeClass ? ' ' + typeClass : '');
   }
 
   function formatDist(km) {
     if (km < 0.995) return (Math.round(km * 100) * 10) + 'm';
     return km.toFixed(1) + 'km';
+  }
+
+  function setDist(numEl, unitEl, km) {
+    if (km === null) {
+      numEl.textContent = '—';
+      unitEl.textContent = '';
+      return;
+    }
+    const text = formatDist(km);
+    const m = text.match(/^([0-9.]+)(km|m)$/);
+    numEl.textContent = m[1];
+    unitEl.textContent = m[2];
+  }
+
+  // Shrink a long structure/stop name to fit its card width.
+  function fitName(el) {
+    const wrap = el.parentElement;
+    if (!wrap || wrap.clientWidth === 0) return;
+    el.style.fontSize = '';
+    const avail = wrap.clientWidth;
+    const w = el.scrollWidth;
+    if (w > avail && w > 0) {
+      const base = parseFloat(getComputedStyle(el).fontSize);
+      if (base > 0) el.style.fontSize = (base * avail / w) + 'px';
+    }
+  }
+
+  function setBusProgress(progress, label) {
+    nextBusBarEl.style.width = progress === null ? '0%' : (Math.round(progress * 1000) / 10) + '%';
+    nextBusBarLabelEl.textContent = label;
+  }
+
+  function setStructProgress(progress, label) {
+    const on = progress === null ? 0 : Math.round(progress * 10);
+    structSegEls.forEach((seg, i) => seg.classList.toggle('on', i < on));
+    nextStructBarLabelEl.textContent = label;
   }
 
   // Next bus stop / structure (tunnel or bridge) in the travel direction.
@@ -584,22 +736,36 @@ const BUS_STOPS = {
   function updateNextInfo(routeName, kp) {
     const stops = BUS_STOPS[routeName] || [];
     let bestStop = null;
+    let prevStopKp = null;
     for (const [skp, name] of stops) {
       const d = direction > 0 ? skp - kp : direction < 0 ? kp - skp : Math.abs(skp - kp);
-      if (direction !== 0 && d < -0.02) continue; // passed by more than 20m
-      if (bestStop === null || d < bestStop.d) bestStop = { d: Math.max(d, 0), name };
+      if (direction !== 0 && d < -0.02) {
+        // passed stop: candidate for the segment start
+        if (prevStopKp === null || Math.abs(skp - kp) < Math.abs(prevStopKp - kp)) prevStopKp = skp;
+        continue;
+      }
+      if (bestStop === null || d < bestStop.d) bestStop = { d: Math.max(d, 0), name, skp };
     }
     if (bestStop) {
-      nextBusNameEl.textContent = `${bestStop.name}まで`;
-      nextBusDistEl.textContent = formatDist(bestStop.d);
+      nextBusNameEl.textContent = bestStop.name;
+      setDist(nextBusDistEl, nextBusUnitEl, bestStop.d);
+      let progress = null;
+      if (prevStopKp !== null) {
+        const total = Math.abs(bestStop.skp - prevStopKp);
+        if (total > 0) progress = clamp(1 - bestStop.d / total, 0, 1);
+      }
+      setBusProgress(progress, `あと ${formatDist(bestStop.d)}`);
     } else {
       nextBusNameEl.textContent = '—';
-      nextBusDistEl.textContent = '—';
+      setDist(nextBusDistEl, nextBusUnitEl, null);
+      setBusProgress(null, '');
     }
+    fitName(nextBusNameEl);
 
     const structs = STRUCTURES[routeName] || [];
     let inside = null;
     let ahead = null;
+    let prevStructEnd = null;
     for (const [s, e, type, name] of structs) {
       // Half-open in the travel direction so shared boundaries and slight
       // overlaps resolve to the structure being entered.
@@ -608,39 +774,55 @@ const BUS_STOPS = {
     }
     if (inside) {
       const label = inside.name || (inside.type === 0 ? 'トンネル' : '橋梁');
+      nextStructNameEl.textContent = `${label}内`;
       if (direction === 0) {
         // Exit side unknown until direction is established.
-        nextStructNameEl.textContent = `${label}内`;
-        nextStructDistEl.textContent = '—';
+        setDist(nextStructDistEl, nextStructUnitEl, null);
+        setStructProgress(null, '');
       } else {
-        const remain = direction < 0 ? kp - inside.s : inside.e - kp;
-        nextStructNameEl.textContent = `${label}内 残り`;
-        nextStructDistEl.textContent = formatDist(Math.max(remain, 0));
+        const remain = Math.max(direction < 0 ? kp - inside.s : inside.e - kp, 0);
+        const len = inside.e - inside.s;
+        setDist(nextStructDistEl, nextStructUnitEl, remain);
+        setStructProgress(len > 0 ? clamp(1 - remain / len, 0, 1) : null, `残り ${formatDist(remain)}`);
       }
     } else {
       for (const [s, e, type, name] of structs) {
         let d;
-        if (direction > 0) { if (s <= kp) continue; d = s - kp; }
-        else if (direction < 0) { if (e >= kp) continue; d = kp - e; }
-        else { d = kp < s ? s - kp : kp - e; }
-        if (ahead === null || d < ahead.d) ahead = { d, type, name };
+        if (direction > 0) {
+          if (s <= kp) { if (prevStructEnd === null || e > prevStructEnd) prevStructEnd = e; continue; }
+          d = s - kp;
+        } else if (direction < 0) {
+          if (e >= kp) { if (prevStructEnd === null || s < prevStructEnd) prevStructEnd = s; continue; }
+          d = kp - e;
+        } else { d = kp < s ? s - kp : kp - e; }
+        if (ahead === null || d < ahead.d) ahead = { d, type, name, s, e };
       }
       if (ahead) {
         const label = ahead.name || (ahead.type === 0 ? 'トンネル' : '橋梁');
-        nextStructNameEl.textContent = `${label}まで`;
-        nextStructDistEl.textContent = formatDist(ahead.d);
+        nextStructNameEl.textContent = label;
+        setDist(nextStructDistEl, nextStructUnitEl, ahead.d);
+        let progress = null;
+        if (prevStructEnd !== null) {
+          const total = direction > 0 ? ahead.s - prevStructEnd : prevStructEnd - ahead.e;
+          if (total > 0) progress = clamp(1 - ahead.d / total, 0, 1);
+        }
+        setStructProgress(progress, `接近中 (あと ${formatDist(ahead.d)})`);
       } else {
         nextStructNameEl.textContent = '—';
-        nextStructDistEl.textContent = '—';
+        setDist(nextStructDistEl, nextStructUnitEl, null);
+        setStructProgress(null, '');
       }
     }
+    fitName(nextStructNameEl);
   }
 
   function clearNextInfo() {
     nextBusNameEl.textContent = '—';
-    nextBusDistEl.textContent = '—';
+    setDist(nextBusDistEl, nextBusUnitEl, null);
+    setBusProgress(null, '');
     nextStructNameEl.textContent = '—';
-    nextStructDistEl.textContent = '—';
+    setDist(nextStructDistEl, nextStructUnitEl, null);
+    setStructProgress(null, '');
   }
 
   function updateDirectionDisplay(dir) {
@@ -839,8 +1021,8 @@ const BUS_STOPS = {
     lastFixKp = match.onRoute ? match.kp : null;
     lastFixRoute = match.onRoute ? match.routeName : null;
 
-    statusAccEl.innerHTML = `精度: <strong>${lastAccuracy != null ? Math.round(lastAccuracy) + 'm' : '--'}</strong>`;
-    statusTimeEl.innerHTML = `受信: <strong>${formatTime(now)}</strong>`;
+    statusAccEl.textContent = lastAccuracy != null ? `(精度: ${Math.round(lastAccuracy)}m)` : '';
+    statusTimeEl.textContent = `受信: ${formatTime(now)}`;
     speedValueEl.textContent = speed !== null ? String(Math.round(speed)) : '--';
 
     if (match.onRoute) {
@@ -956,6 +1138,26 @@ const BUS_STOPS = {
     wakeLock = null;
   }
 
+  // Fullscreen hides the browser address bar while driving.
+  function enterFullscreen() {
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) {
+        const p = el.requestFullscreen({ navigationUI: 'hide' });
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) { /* fullscreen not supported */ }
+  }
+
+  function exitFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        const p = document.exitFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function startWatching() {
     if (isWatching) return;
 
@@ -976,6 +1178,7 @@ const BUS_STOPS = {
 
     toggleBtn.textContent = '停止';
     toggleBtn.classList.add('stop-active');
+    enterFullscreen();
     routeNameEl.textContent = '測位待機中';
     updateDirectionDisplay(0);
     alertBannerEl.className = 'alert-banner';
@@ -1016,6 +1219,7 @@ const BUS_STOPS = {
 
     toggleBtn.textContent = '開始';
     toggleBtn.classList.remove('stop-active');
+    exitFullscreen();
     setStateClass('');
     routeNameEl.textContent = '待機中';
     updateDirectionDisplay(0);
@@ -1025,8 +1229,8 @@ const BUS_STOPS = {
     alertBannerEl.className = 'alert-banner';
     alertBannerEl.textContent = '';
     setStatus('停止中', '');
-    statusAccEl.innerHTML = '精度: <strong>--</strong>';
-    statusTimeEl.innerHTML = '受信: <strong>--:--:--</strong>';
+    statusAccEl.textContent = '';
+    statusTimeEl.textContent = '受信: --:--:--';
   }
 
   toggleBtn.addEventListener('click', () => {
@@ -1035,6 +1239,15 @@ const BUS_STOPS = {
     } else {
       startWatching();
     }
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  window.addEventListener('resize', () => {
+    fitName(nextBusNameEl);
+    fitName(nextStructNameEl);
   });
 
   mirrorBtn.addEventListener('click', () => {
