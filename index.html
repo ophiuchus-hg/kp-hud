@@ -92,7 +92,7 @@
     position: absolute;
     top: max(10px, env(safe-area-inset-top));
     right: max(14px, env(safe-area-inset-right));
-    font-size: min(9.75vw, 8.5vh);
+    font-size: min(7.5vw, 6.5vh);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #fff;
@@ -102,7 +102,7 @@
 
   @media (orientation: portrait) {
     .header {
-      margin-top: min(9.75vw, 8.5vh);
+      margin-top: min(7.5vw, 6.5vh);
     }
   }
 
@@ -140,7 +140,7 @@
   }
 
   .kp-value {
-    font-size: min(21vw, 18vh);
+    font-size: min(13.5vw, 11.5vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -155,14 +155,14 @@
   }
 
   .kp-unit {
-    font-size: min(5.5vw, 5vh);
+    font-size: min(4vw, 3.4vh);
     font-weight: 600;
     color: #4ade80;
     opacity: 0.85;
   }
 
   .speed-value {
-    font-size: min(19.5vw, 17vh);
+    font-size: min(12.5vw, 10.5vh);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
@@ -176,7 +176,7 @@
   }
 
   .speed-unit {
-    font-size: min(4.7vw, 4.2vh);
+    font-size: min(3.6vw, 3vh);
     font-weight: 600;
     color: #d1d5db;
     opacity: 0.85;
@@ -205,36 +205,46 @@
     color: #6b7280;
   }
 
-  /* Next bus stop / structure */
+  /* Next bus stop / structure: the distances are the main display */
   .next-info {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 1.6vh;
     width: 100%;
-    min-height: calc(2 * 1.35em + 2px);
-    font-size: min(6.2vw, 5vh);
-    line-height: 1.35;
-    font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
   }
 
+  .next-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .next-name {
+    font-size: min(6.2vw, 5vh);
+    font-weight: 600;
+    color: #e5e7eb;
+    line-height: 1.3;
+    min-height: 1.3em;
+  }
+
   .next-label {
     color: #9ca3af;
-    font-size: 0.55em;
+    font-size: 0.6em;
     margin-right: 0.6em;
   }
 
-  .next-value {
-    color: #e5e7eb;
-    font-weight: 600;
-  }
-
-  .next-dist {
-    color: #fff;
+  .next-dist-big {
+    font-size: min(23vw, 18.5vh);
     font-weight: 800;
+    color: #fff;
+    line-height: 1.05;
+    min-height: 1.05em;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
   }
 
   /* Footer: Status & Controls */
@@ -328,26 +338,33 @@
     }
 
     .kp-value {
-      font-size: min(12.5vw, 34vh);
+      font-size: min(9vw, 24vh);
     }
 
     .kp-unit {
-      font-size: min(3.6vw, 8.5vh);
+      font-size: min(2.8vw, 7vh);
     }
 
     .speed-value {
-      font-size: min(12vw, 32vh);
+      font-size: min(8.5vw, 22vh);
     }
 
     .speed-unit {
-      font-size: min(3.3vw, 8vh);
+      font-size: min(2.6vw, 6.5vh);
     }
 
     .next-info {
       flex-direction: row;
       justify-content: space-evenly;
-      min-height: 1.35em;
-      font-size: min(6.8vh, 3.4vw);
+      gap: 2vw;
+    }
+
+    .next-name {
+      font-size: min(5.2vh, 2.6vw);
+    }
+
+    .next-dist-big {
+      font-size: min(22vh, 11vw);
     }
 
     .footer {
@@ -355,7 +372,7 @@
     }
 
     .clock {
-      font-size: min(6vw, 16vh);
+      font-size: min(5vw, 13vh);
     }
   }
 </style>
@@ -370,6 +387,17 @@
     <div id="alertBanner" class="alert-banner"></div>
   </header>
   <div id="statusClock" class="clock">--:--:--</div>
+
+  <div class="next-info">
+    <div class="next-block">
+      <div class="next-name"><span class="next-label">バス停</span><span id="nextBusName">—</span></div>
+      <div id="nextBusDist" class="next-dist-big">—</div>
+    </div>
+    <div class="next-block">
+      <div class="next-name"><span class="next-label">構造物</span><span id="nextStructName">—</span></div>
+      <div id="nextStructDist" class="next-dist-big">—</div>
+    </div>
+  </div>
 
   <main id="mainArea" class="main">
     <section class="metric-block">
@@ -388,11 +416,6 @@
       </div>
     </section>
   </main>
-
-  <div class="next-info">
-    <div class="next-line"><span class="next-label">バス停</span><span id="nextBusValue" class="next-value">—</span></div>
-    <div class="next-line"><span class="next-label">構造物</span><span id="nextStructValue" class="next-value">—</span></div>
-  </div>
 
   <footer class="footer">
     <div class="status-bar">
@@ -466,8 +489,10 @@ const BUS_STOPS = {
   const statusAccEl = document.getElementById('statusAcc');
   const statusTimeEl = document.getElementById('statusTime');
   const statusClockEl = document.getElementById('statusClock');
-  const nextBusEl = document.getElementById('nextBusValue');
-  const nextStructEl = document.getElementById('nextStructValue');
+  const nextBusNameEl = document.getElementById('nextBusName');
+  const nextBusDistEl = document.getElementById('nextBusDist');
+  const nextStructNameEl = document.getElementById('nextStructName');
+  const nextStructDistEl = document.getElementById('nextStructDist');
   const toggleBtn = document.getElementById('toggleBtn');
   const mirrorBtn = document.getElementById('mirrorBtn');
 
@@ -535,9 +560,13 @@ const BUS_STOPS = {
       if (direction !== 0 && d <= 0.02) continue; // just passed
       if (bestStop === null || d < bestStop.d) bestStop = { d: Math.max(d, 0), name };
     }
-    nextBusEl.innerHTML = bestStop
-      ? `${bestStop.name}まで <span class="next-dist">${formatDist(bestStop.d)}</span>`
-      : '—';
+    if (bestStop) {
+      nextBusNameEl.textContent = `${bestStop.name}まで`;
+      nextBusDistEl.textContent = formatDist(bestStop.d);
+    } else {
+      nextBusNameEl.textContent = '—';
+      nextBusDistEl.textContent = '—';
+    }
 
     const structs = STRUCTURES[routeName] || [];
     let inside = null;
@@ -548,7 +577,8 @@ const BUS_STOPS = {
     if (inside) {
       const remain = direction < 0 ? kp - inside.s : inside.e - kp;
       const label = inside.name || (inside.type === 0 ? 'トンネル' : '橋梁');
-      nextStructEl.innerHTML = `${label}内 残り<span class="next-dist">${formatDist(Math.max(remain, 0))}</span>`;
+      nextStructNameEl.textContent = `${label}内 残り`;
+      nextStructDistEl.textContent = formatDist(Math.max(remain, 0));
     } else {
       for (const [s, e, type, name] of structs) {
         let d;
@@ -559,16 +589,20 @@ const BUS_STOPS = {
       }
       if (ahead) {
         const label = ahead.name || (ahead.type === 0 ? 'トンネル' : '橋梁');
-        nextStructEl.innerHTML = `${label}まで <span class="next-dist">${formatDist(ahead.d)}</span>`;
+        nextStructNameEl.textContent = `${label}まで`;
+        nextStructDistEl.textContent = formatDist(ahead.d);
       } else {
-        nextStructEl.textContent = '—';
+        nextStructNameEl.textContent = '—';
+        nextStructDistEl.textContent = '—';
       }
     }
   }
 
   function clearNextInfo() {
-    nextBusEl.textContent = '—';
-    nextStructEl.textContent = '—';
+    nextBusNameEl.textContent = '—';
+    nextBusDistEl.textContent = '—';
+    nextStructNameEl.textContent = '—';
+    nextStructDistEl.textContent = '—';
   }
 
   function updateDirectionDisplay(dir) {
